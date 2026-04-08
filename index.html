@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Komorebi | A Private Space</title>
+  <style>
+    :root {
+      --bg-color: #fdfaf7;
+      --sidebar-bg: #f7f2ee;
+      --accent-soft: #e9d9d1;
+      --accent-highlight: #f0e9e5;
+      --text-main: #5a5451;
+      --text-muted: #9a918c;
+      --border-color: #eee4de;
+      --heading-font: 'Georgia', serif;
+      --body-font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--body-font);
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* --- Lock Screen --- */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      transition: opacity 0.8s ease;
+    }
+
+    #lock-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .lock-content {
+      text-align: center;
+    }
+
+    .lock-content h1 {
+      font-family: var(--heading-font);
+      font-weight: normal;
+      margin-bottom: 2rem;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      font-size: 1.8rem;
+    }
+
+    .pass-input {
+      border: none;
+      border-bottom: 1px solid var(--border-color);
+      background: transparent;
+      text-align: center;
+      padding: 10px;
+      font-size: 1.2rem;
+      outline: none;
+      color: var(--text-main);
+      letter-spacing: 8px;
+      width: 150px;
+    }
+
+    /* --- Layout --- */
+    .app-container {
+      display: flex;
+      height: 100vh;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    .app-container.visible {
+      opacity: 1;
+    }
+
+    /* --- Sidebar --- */
+    aside {
+      width: 260px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      padding: 60px 20px;
+    }
+
+    .brand {
+      font-family: var(--heading-font);
+      font-style: italic;
+      font-size: 1.3rem;
+      margin-bottom: 4rem;
+      padding-left: 15px;
+      letter-spacing: 1px;
+    }
+
+    .nav-item {
+      padding: 12px 15px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.4s ease;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-item:hover {
+      background: var(--accent-soft);
+      color: var(--text-main);
+    }
+
+    .nav-item.active {
+      background: var(--accent-highlight);
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .entry-list-title {
+      margin-top: 3rem;
+      padding-left: 15px;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      opacity: 0.7;
+    }
+
+    #sidebar-entries {
+      flex-grow: 1;
+      overflow-y: auto;
+      padding-bottom: 20px;
+    }
+
+    .sidebar-entry-link {
+      padding: 10px 15px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-muted);
+      transition: color 0.3s;
+    }
+
+    .sidebar-entry-link:hover {
+      color: var(--text-main);
+    }
+
+    /* --- Main Content --- */
+    main {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 80px 12%;
+      position: relative;
+      overflow-y: auto;
+    }
+
+    header {
+      margin-bottom: 3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid rgba(238, 228, 222, 0.5);
+      padding-bottom: 15px;
+    }
+
+    header h2 {
+      font-family: var(--heading-font);
+      font-weight: normal;
+      font-size: 1.8rem;
+      color: var(--text-main);
+    }
+
+    .date-display {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .writing-area {
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+      animation: fadeIn 1s ease forwards;
+    }
+
+    input#entry-title {
+      border: none;
+      background: transparent;
+      font-family: var(--heading-font);
+      font-size: 1.6rem;
+      outline: none;
+      color: var(--text-main);
+      letter-spacing: 0.5px;
+    }
+
+    textarea#entry-body {
+      border: none;
+      background: transparent;
+      resize: none;
+      height: 450px;
+      font-family: var(--body-font);
+      font-size: 1rem;
+      line-height: 2;
+      outline: none;
+      color: var(--text-main);
+    }
+
+    .controls {
+      display: flex;
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    button {
+      padding: 8px 22px;
+      border: 1px solid var(--border-color);
+      background: transparent;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      transition: all 0.3s ease;
+      color: var(--text-muted);
+      text-transform: lowercase;
+      letter-spacing: 1px;
+    }
+
+    button:hover {
+      background: var(--sidebar-bg);
+      color: var(--text-main);
+      border-color: var(--accent-soft);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* --- Scrollbar Polish --- */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="lock-screen">
+    <div class="lock-content">
+      <h1>SNOWDROP</h1>
+      <input type="password" id="password-input" class="pass-input" placeholder="••••" autofocus>
+    </div>
+  </div>
+
+  <div class="app-container" id="app">
+    <aside>
+      <div class="brand">Snowdrop</div>
+      <div class="nav-item active" onclick="switchSection('Journal', this)">Journal</div>
+      <div class="nav-item" onclick="switchSection('Poems', this)">Poems</div>
+      <div class="nav-item" onclick="switchSection('Songs', this)">Songs</div>
+
+      <div class="entry-list-title">Archives</div>
+      <div id="sidebar-entries"></div>
+    </aside>
+
+    <main>
+      <header>
+        <h2 id="section-title">Journal</h2>
+        <div class="date-display" id="current-date"></div>
+      </header>
+
+      <div class="writing-area" id="editor">
+        <input type="text" id="entry-title" placeholder="A title for this moment...">
+        <textarea id="entry-body" placeholder="Write what your heart cannot say out loud..."></textarea>
+        <div class="controls">
+          <button onclick="saveEntry()">Save Entry</button>
+          <button onclick="clearEditor()" style="opacity: 0.7;">New Entry</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const DEFAULT_PASS = "1234";
+    let currentSection = "Journal";
+    let entries = JSON.parse(localStorage.getItem('komorebi_entries')) || [];
+
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+    const passInput = document.getElementById('password-input');
+    passInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        if (passInput.value === DEFAULT_PASS) {
+          document.getElementById('lock-screen').classList.add('hidden');
+          document.getElementById('app').classList.add('visible');
+          renderSidebar();
+        } else {
+          passInput.value = '';
+          passInput.style.borderBottomColor = '#d1b9b9';
+        }
+      }
+    });
+
+    function switchSection(section, el) {
+      currentSection = section;
+      document.getElementById('section-title').innerText = section;
+
+      document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+      el.classList.add('active');
+
+      const editor = document.getElementById('editor');
+      editor.style.animation = 'none';
+      void editor.offsetWidth;
+      editor.style.animation = 'fadeIn 1s ease forwards';
+
+      clearEditor();
+      renderSidebar();
+    }
+
+    function saveEntry() {
+      const title = document.getElementById('entry-title').value;
+      const body = document.getElementById('entry-body').value;
+
+      if (!title || !body) return;
+
+      const newEntry = {
+        id: Date.now(),
+        section: currentSection,
+        title: title,
+        body: body,
+        date: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      };
+
+      entries.unshift(newEntry);
+      localStorage.setItem('komorebi_entries', JSON.stringify(entries));
+      renderSidebar();
+    }
+
+    function renderSidebar() {
+      const container = document.getElementById('sidebar-entries');
+      const filtered = entries.filter(e => e.section === currentSection);
+
+      container.innerHTML = filtered.length ? '' : '<div style="padding: 15px; font-size: 0.75rem; color: var(--text-muted); font-style: italic; opacity: 0.6;">Empty archives</div>';
+
+      filtered.forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'sidebar-entry-link';
+        div.innerText = entry.title;
+        div.onclick = () => loadEntry(entry.id);
+        container.appendChild(div);
+      });
+    }
+
+    function loadEntry(id) {
+      const entry = entries.find(e => e.id === id);
+      if (entry) {
+        document.getElementById('entry-title').value = entry.title;
+        document.getElementById('entry-body').value = entry.body;
+        document.getElementById('current-date').innerText = entry.date;
+      }
+    }
+
+    function clearEditor() {
+      document.getElementById('entry-title').value = '';
+      document.getElementById('entry-body').value = '';
+      document.getElementById('current-date').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    }
+  </script>
+</body>
+
+</html>
